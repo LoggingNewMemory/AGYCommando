@@ -17,6 +17,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ORIGINAL_ARGS=("$@")
 TARGET_DIR=""
 CUSTOM_AGENT_CMD=""
 TAB_IDX=0
@@ -171,6 +172,19 @@ render_header() {
     echo "${border_color}==========================================================${CLR_RESET}"
 }
 
+restart_commando() {
+    echo ""
+    echo "${CLR_BOLD_GREEN}Restarting commando.sh...${CLR_RESET}"
+    sleep 1
+    if [ -x "$SCRIPT_DIR/commando.sh" ]; then
+        exec "$SCRIPT_DIR/commando.sh" "${ORIGINAL_ARGS[@]}"
+    else
+        exec bash "$SCRIPT_DIR/commando.sh" "${ORIGINAL_ARGS[@]}"
+    fi
+    echo "${CLR_BOLD_RED}Failed to restart commando.sh!${CLR_RESET}" >&2
+    exit 1
+}
+
 update_agycommando() {
     echo ""
     echo "${CLR_BOLD_CYAN}=== UPDATE AGYCOMMANDO ===${CLR_RESET}"
@@ -199,6 +213,7 @@ update_agycommando() {
             echo "${CLR_CYAN}Running normal update...${CLR_RESET}"
             git -C "$SCRIPT_DIR" pull
             pause_prompt || return 1
+            restart_commando
             ;;
         2)
             local confirm_force
@@ -207,6 +222,7 @@ update_agycommando() {
                 echo "${CLR_BOLD_YELLOW}Running force update...${CLR_RESET}"
                 git -C "$SCRIPT_DIR" fetch origin && git -C "$SCRIPT_DIR" reset --hard "origin/$branch"
                 pause_prompt || return 1
+                restart_commando
             fi
             ;;
         b|B|"")

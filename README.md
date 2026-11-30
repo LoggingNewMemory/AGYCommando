@@ -9,6 +9,7 @@ A swarm orchestration and agent management utility designed exclusively for **An
 ## Requirements
 
 - **Antigravity CLI (`agy`)**: AGYCommando is made specifically for Antigravity CLI. Ensure `agy` is installed and accessible in your system's `PATH`.
+- **Task Prioritization**: Developers must understand their own task priority and architecture. AGYCommando is not for someone who only knows how to vibecode.
 
 ## Usage
 

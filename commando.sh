@@ -92,38 +92,90 @@ init_swarm_env
 source "$SCRIPT_DIR/lib/merge.sh"
 source "$SCRIPT_DIR/lib/cleanup.sh"
 
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    CLR_RESET=$'\033[0m'
+    CLR_BOLD=$'\033[1m'
+    CLR_DIM=$'\033[2m'
+    CLR_RED=$'\033[31m'
+    CLR_GREEN=$'\033[32m'
+    CLR_YELLOW=$'\033[33m'
+    CLR_BLUE=$'\033[34m'
+    CLR_MAGENTA=$'\033[35m'
+    CLR_CYAN=$'\033[36m'
+    CLR_WHITE=$'\033[37m'
+    CLR_BOLD_RED=$'\033[1;31m'
+    CLR_BOLD_GREEN=$'\033[1;32m'
+    CLR_BOLD_YELLOW=$'\033[1;33m'
+    CLR_BOLD_BLUE=$'\033[1;34m'
+    CLR_BOLD_MAGENTA=$'\033[1;35m'
+    CLR_BOLD_CYAN=$'\033[1;36m'
+    CLR_BOLD_WHITE=$'\033[1;37m'
+    CLR_BG_RED=$'\033[41;1;37m'
+else
+    CLR_RESET=""
+    CLR_BOLD=""
+    CLR_DIM=""
+    CLR_RED=""
+    CLR_GREEN=""
+    CLR_YELLOW=""
+    CLR_BLUE=""
+    CLR_MAGENTA=""
+    CLR_CYAN=""
+    CLR_WHITE=""
+    CLR_BOLD_RED=""
+    CLR_BOLD_GREEN=""
+    CLR_BOLD_YELLOW=""
+    CLR_BOLD_BLUE=""
+    CLR_BOLD_MAGENTA=""
+    CLR_BOLD_CYAN=""
+    CLR_BOLD_WHITE=""
+    CLR_BG_RED=""
+fi
+
 AGENT_CMD="${CUSTOM_AGENT_CMD:-${SWARM_AGENT_CMD:-agy --dangerously-skip-permissions}}"
 CONFLICT_MODE="theirs"
 TABS=("SWARM" "TEST / MERGE" "CLEAN")
 
 pause_prompt() {
     echo ""
-    read -rp "Press Enter to continue..." _ || return 1
+    read -rp "${CLR_DIM}Press Enter to continue...${CLR_RESET}" _ || return 1
 }
 
 render_header() {
     local tab_bar=""
     for i in "${!TABS[@]}"; do
         if [ "$i" -eq "$TAB_IDX" ]; then
-            tab_bar="${tab_bar} [ ${TABS[$i]} ]"
+            case "$i" in
+                0) tab_bar="${tab_bar} ${CLR_BOLD_GREEN}[ ${TABS[$i]} ]${CLR_RESET}" ;;
+                1) tab_bar="${tab_bar} ${CLR_BOLD_CYAN}[ ${TABS[$i]} ]${CLR_RESET}" ;;
+                2) tab_bar="${tab_bar} ${CLR_BG_RED} [ ${TABS[$i]} (DANGER) ] ${CLR_RESET}" ;;
+            esac
         else
-            tab_bar="${tab_bar}   ${TABS[$i]}  "
+            if [ "$i" -eq 2 ]; then
+                tab_bar="${tab_bar}   ${CLR_RED}${TABS[$i]}${CLR_RESET}  "
+            else
+                tab_bar="${tab_bar}   ${CLR_DIM}${TABS[$i]}${CLR_RESET}  "
+            fi
         fi
     done
 
-    echo "=========================================================="
-    echo " AGYCommando | Repo: $REPO_NAME ($BASE_DIR)"
-    echo "----------------------------------------------------------"
+    local border_color="$CLR_CYAN"
+    [ "$TAB_IDX" -eq 0 ] && border_color="$CLR_GREEN"
+    [ "$TAB_IDX" -eq 2 ] && border_color="$CLR_RED"
+
+    echo "${border_color}==========================================================${CLR_RESET}"
+    echo " ${CLR_BOLD_WHITE}AGYCommando${CLR_RESET} | Repo: ${CLR_BOLD_CYAN}$REPO_NAME${CLR_RESET} (${CLR_DIM}$BASE_DIR${CLR_RESET})"
+    echo "${border_color}----------------------------------------------------------${CLR_RESET}"
     echo "$tab_bar"
-    echo " Nav: [A] Prev   [D] Next   [u] Update   [q] Quit"
-    echo "=========================================================="
+    echo " ${CLR_DIM}Nav:${CLR_RESET} ${CLR_BOLD_YELLOW}[A]${CLR_RESET} Prev   ${CLR_BOLD_YELLOW}[D]${CLR_RESET} Next   ${CLR_BOLD_YELLOW}[u]${CLR_RESET} Update   ${CLR_BOLD_YELLOW}[q]${CLR_RESET} Quit"
+    echo "${border_color}==========================================================${CLR_RESET}"
 }
 
 update_agycommando() {
     echo ""
-    echo "=== UPDATE AGYCOMMANDO ==="
+    echo "${CLR_BOLD_CYAN}=== UPDATE AGYCOMMANDO ===${CLR_RESET}"
     if ! git -C "$SCRIPT_DIR" rev-parse --is-inside-work-tree &>/dev/null; then
-        echo "  Error: AGYCommando directory is not a Git repository ($SCRIPT_DIR)."
+        echo "  ${CLR_BOLD_RED}Error: AGYCommando directory is not a Git repository ($SCRIPT_DIR).${CLR_RESET}"
         pause_prompt || return 1
         return 0
     fi
@@ -132,27 +184,27 @@ update_agycommando() {
     branch="$(git -C "$SCRIPT_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "main")"
     [ "$branch" = "HEAD" ] && branch="main"
 
-    echo "  Location : $SCRIPT_DIR"
-    echo "  Branch   : $branch"
+    echo "  ${CLR_CYAN}Location${CLR_RESET} : $SCRIPT_DIR"
+    echo "  ${CLR_CYAN}Branch  ${CLR_RESET} : $branch"
     echo "----------------------------------------------------------"
-    echo "  [1] Normal update (git pull)"
-    echo "  [2] Force update  (discard local edits, reset to origin/$branch)"
-    echo "  [b] Back"
+    echo "  ${CLR_BOLD_GREEN}[1]${CLR_RESET} Normal update (git pull)"
+    echo "  ${CLR_BOLD_RED}[2] Force update  (discard local edits, reset to origin/$branch)${CLR_RESET}"
+    echo "  ${CLR_BOLD_YELLOW}[b]${CLR_RESET} Back"
     echo "=========================================================="
 
     local u_choice
     read -rp "Select update mode (1/2/b): " u_choice || return 1
     case "$u_choice" in
         1)
-            echo "Running normal update..."
+            echo "${CLR_CYAN}Running normal update...${CLR_RESET}"
             git -C "$SCRIPT_DIR" pull
             pause_prompt || return 1
             ;;
         2)
             local confirm_force
-            read -rp "Discard local changes in AGYCommando and reset to origin/$branch? (y/N): " confirm_force || return 1
+            read -rp "${CLR_BOLD_RED}Discard local changes in AGYCommando and reset to origin/$branch? (y/N): ${CLR_RESET}" confirm_force || return 1
             if [[ "$confirm_force" =~ ^[Yy]$ ]]; then
-                echo "Running force update..."
+                echo "${CLR_BOLD_YELLOW}Running force update...${CLR_RESET}"
                 git -C "$SCRIPT_DIR" fetch origin && git -C "$SCRIPT_DIR" reset --hard "origin/$branch"
                 pause_prompt || return 1
             fi
@@ -160,7 +212,7 @@ update_agycommando() {
         b|B|"")
             ;;
         *)
-            echo "Unrecognized option!"
+            echo "${CLR_BOLD_RED}Unrecognized option!${CLR_RESET}"
             sleep 1
             ;;
     esac
@@ -187,40 +239,43 @@ get_max_task_len() {
 
 run_swarm_tab() {
     echo ""
-    echo "=== SWARM LAUNCHER ==="
-    echo "  Agent Command : $AGENT_CMD"
-    echo "  Swarm Root    : $SWARM_ROOT"
+    echo "${CLR_BOLD_GREEN}=== SWARM LAUNCHER ===${CLR_RESET}"
+    echo "  ${CLR_CYAN}Agent Command${CLR_RESET} : $AGENT_CMD"
+    echo "  ${CLR_CYAN}Swarm Root   ${CLR_RESET} : $SWARM_ROOT"
     echo "----------------------------------------------------------"
 
     if [ ${#TASKS[@]} -eq 0 ]; then
-        echo "  No tasks registered yet."
+        echo "  ${CLR_DIM}No tasks registered yet.${CLR_RESET}"
     else
         local max_len
         max_len="$(get_max_task_len)"
         for i in "${!TASKS[@]}"; do
             local t="${TASKS[$i]}"
             local wt_dir="$SWARM_ROOT/$t"
-            local status="Not Spawned"
+            local status_color="$CLR_DIM"
+            local status_text="Not Spawned"
             if is_worktree "$wt_dir"; then
-                status="Active Worktree"
+                status_color="$CLR_BOLD_GREEN"
+                status_text="Active Worktree"
             elif [ -d "$wt_dir" ]; then
-                status="Invalid Dir"
+                status_color="$CLR_BOLD_RED"
+                status_text="Invalid Dir"
             fi
-            printf "  [%d] Spawn/Re-spawn %-${max_len}s (%s)\n" "$((i+1))" "$t" "$status"
+            printf "  ${CLR_BOLD_GREEN}[%d]${CLR_RESET} Spawn/Re-spawn %-${max_len}s (%b%s%b)\n" "$((i+1))" "$t" "$status_color" "$status_text" "$CLR_RESET"
         done
     fi
 
     echo "----------------------------------------------------------"
-    echo "  [n]   Spawn new task(s)"
-    echo "  [f]   Force re-spawn all existing tasks"
-    echo "  [c]   Change agent command"
-    echo "  [u]   Update AGYCommando"
-    echo "  [a/d] Prev / Next menu"
-    echo "  [q]   Quit"
+    echo "  ${CLR_BOLD_YELLOW}[n]${CLR_RESET}   Spawn new task(s)"
+    echo "  ${CLR_BOLD_YELLOW}[f]${CLR_RESET}   Force re-spawn all existing tasks"
+    echo "  ${CLR_BOLD_YELLOW}[c]${CLR_RESET}   Change agent command"
+    echo "  ${CLR_BOLD_YELLOW}[u]${CLR_RESET}   Update AGYCommando"
+    echo "  ${CLR_BOLD_YELLOW}[a/d]${CLR_RESET} Prev / Next menu"
+    echo "  ${CLR_BOLD_YELLOW}[q]${CLR_RESET}   Quit"
     echo "=========================================================="
 
     local choice
-    read -rp "Swarm action: " choice || return 1
+    read -rp "${CLR_BOLD_GREEN}Swarm action: ${CLR_RESET}" choice || return 1
 
     case "$choice" in
         "")
@@ -246,13 +301,13 @@ run_swarm_tab() {
                 "$SCRIPT_DIR/swarm.sh" -C "$BASE_DIR" --cmd "$AGENT_CMD" "${new_tasks[@]}"
                 pause_prompt || return 1
             else
-                echo "No tasks entered."
+                echo "${CLR_YELLOW}No tasks entered.${CLR_RESET}"
                 sleep 1
             fi
             ;;
         f|F)
             if [ ${#TASKS[@]} -eq 0 ]; then
-                echo "No existing tasks to spawn."
+                echo "${CLR_YELLOW}No existing tasks to spawn.${CLR_RESET}"
                 sleep 1
             else
                 "$SCRIPT_DIR/swarm.sh" -C "$BASE_DIR" --cmd "$AGENT_CMD" --force "${TASKS[@]}"
@@ -264,7 +319,7 @@ run_swarm_tab() {
             read -rp "Enter new agent command (blank to keep current): " new_cmd || return 1
             if [ -n "$new_cmd" ]; then
                 AGENT_CMD="$new_cmd"
-                echo "Agent command updated."
+                echo "${CLR_BOLD_GREEN}Agent command updated.${CLR_RESET}"
                 sleep 1
             fi
             ;;
@@ -275,16 +330,16 @@ run_swarm_tab() {
                     "$SCRIPT_DIR/swarm.sh" -C "$BASE_DIR" --cmd "$AGENT_CMD" --force "${TASKS[$idx]}"
                     pause_prompt || return 1
                 else
-                    echo "Invalid number!"
+                    echo "${CLR_BOLD_RED}Invalid number!${CLR_RESET}"
                     sleep 1
                 fi
             else
-                echo "Unrecognized option!"
+                echo "${CLR_BOLD_RED}Unrecognized option!${CLR_RESET}"
                 sleep 1
             fi
             ;;
         *)
-            echo "Unrecognized option!"
+            echo "${CLR_BOLD_RED}Unrecognized option!${CLR_RESET}"
             sleep 1
             ;;
     esac
@@ -293,12 +348,12 @@ run_swarm_tab() {
 
 run_test_tab() {
     echo ""
-    echo "=== ZERO-CONFLICT SWARM MERGE & TEST ==="
-    echo "  Current Mode: [$CONFLICT_MODE] (Type 'm' to switch mode)"
+    echo "${CLR_BOLD_CYAN}=== ZERO-CONFLICT SWARM MERGE & TEST ===${CLR_RESET}"
+    echo "  ${CLR_CYAN}Current Mode:${CLR_RESET} ${CLR_BOLD_YELLOW}[$CONFLICT_MODE]${CLR_RESET} (Type 'm' to switch mode)"
     echo "----------------------------------------------------------"
 
     if [ ${#TASKS[@]} -eq 0 ]; then
-        echo "  No swarm tasks found for $REPO_NAME."
+        echo "  ${CLR_DIM}No swarm tasks found for $REPO_NAME.${CLR_RESET}"
         echo "  Switch to SWARM tab (press A) to spawn tasks."
     else
         local max_len
@@ -306,6 +361,7 @@ run_test_tab() {
         for i in "${!TASKS[@]}"; do
             local t="${TASKS[$i]}"
             local wt_dir="$SWARM_ROOT/$t"
+            local status_color="$CLR_DIM"
             local status_badge="Empty"
             if is_worktree "$wt_dir"; then
                 prepare_worktree_diff "$wt_dir"
@@ -315,33 +371,37 @@ run_test_tab() {
                     local changes_count
                     changes_count=$(git -C "$wt_dir" diff --name-only "$base_commit" -- . ':(exclude)node_modules' ':(exclude).venv' ':(exclude)venv' ":(exclude)$TOOL_FOLDER_NAME" 2>/dev/null | sed '/^\s*$/d' | wc -l)
                     if [ "$changes_count" -gt 0 ]; then
+                        status_color="$CLR_BOLD_YELLOW"
                         status_badge="$changes_count files changed"
                     elif is_task_merged "$wt_dir"; then
+                        status_color="$CLR_BOLD_GREEN"
                         status_badge="Already Merged"
                     fi
                 fi
             elif [ -d "$wt_dir" ]; then
+                status_color="$CLR_BOLD_RED"
                 status_badge="Invalid"
             else
+                status_color="$CLR_DIM"
                 status_badge="Missing"
             fi
-            printf "  [%d] Pull %-${max_len}s (%s)\n" "$((i+1))" "$t" "$status_badge"
+            printf "  ${CLR_BOLD_CYAN}[%d]${CLR_RESET} Pull %-${max_len}s (%b%s%b)\n" "$((i+1))" "$t" "$status_color" "$status_badge" "$CLR_RESET"
         done
     fi
 
     echo "----------------------------------------------------------"
-    echo "  [all] Pull ALL tasks into Main Tree"
-    echo "  [m]   Switch Merge Mode (union / theirs / force)"
-    echo "  [v]   Undo / Revert 1 task from Main Tree"
-    echo "  [s]   View file change details per agent"
-    echo "  [r]   Reset Main Tree (clean untracked and discard changes)"
-    echo "  [u]   Update AGYCommando"
-    echo "  [a/d] Prev / Next menu"
-    echo "  [q]   Quit"
+    echo "  ${CLR_BOLD_CYAN}[all]${CLR_RESET} Pull ALL tasks into Main Tree"
+    echo "  ${CLR_BOLD_YELLOW}[m]${CLR_RESET}   Switch Merge Mode (union / theirs / force)"
+    echo "  ${CLR_BOLD_YELLOW}[v]${CLR_RESET}   Undo / Revert 1 task from Main Tree"
+    echo "  ${CLR_BOLD_CYAN}[s]${CLR_RESET}   View file change details per agent"
+    echo "  ${CLR_BOLD_RED}[r]   Reset Main Tree (clean untracked and discard changes)${CLR_RESET}"
+    echo "  ${CLR_BOLD_YELLOW}[u]${CLR_RESET}   Update AGYCommando"
+    echo "  ${CLR_BOLD_YELLOW}[a/d]${CLR_RESET} Prev / Next menu"
+    echo "  ${CLR_BOLD_YELLOW}[q]${CLR_RESET}   Quit"
     echo "=========================================================="
 
     local choice
-    read -rp "Test/Merge action: " choice || return 1
+    read -rp "${CLR_BOLD_CYAN}Test/Merge action: ${CLR_RESET}" choice || return 1
 
     case "$choice" in
         "")
@@ -360,10 +420,10 @@ run_test_tab() {
             ;;
         all|ALL)
             if [ ${#TASKS[@]} -eq 0 ]; then
-                echo "No tasks available."
+                echo "${CLR_YELLOW}No tasks available.${CLR_RESET}"
                 sleep 1
             else
-                echo "Pulling all tasks sequentially..."
+                echo "${CLR_BOLD_CYAN}Pulling all tasks sequentially...${CLR_RESET}"
                 for t in "${TASKS[@]}"; do
                     apply_task "$t"
                 done
@@ -378,12 +438,12 @@ run_test_tab() {
             else
                 CONFLICT_MODE="union"
             fi
-            echo "Merge mode changed to: [$CONFLICT_MODE]!"
+            echo "${CLR_BOLD_GREEN}Merge mode changed to: [$CONFLICT_MODE]!${CLR_RESET}"
             sleep 1
             ;;
         v|V)
             if [ ${#TASKS[@]} -eq 0 ]; then
-                echo "No tasks available."
+                echo "${CLR_YELLOW}No tasks available.${CLR_RESET}"
                 sleep 1
             else
                 local u_choice
@@ -393,17 +453,17 @@ run_test_tab() {
                     if [ "$u_idx" -ge 0 ] && [ "$u_idx" -lt "${#TASKS[@]}" ]; then
                         unapply_task "${TASKS[$u_idx]}"
                     else
-                        echo "Invalid number!"
+                        echo "${CLR_BOLD_RED}Invalid number!${CLR_RESET}"
                     fi
                 else
-                    echo "Invalid number!"
+                    echo "${CLR_BOLD_RED}Invalid number!${CLR_RESET}"
                 fi
                 pause_prompt || return 1
             fi
             ;;
         s|S)
             if [ ${#TASKS[@]} -eq 0 ]; then
-                echo "No tasks available."
+                echo "${CLR_YELLOW}No tasks available.${CLR_RESET}"
                 sleep 1
             else
                 show_summary
@@ -412,11 +472,11 @@ run_test_tab() {
             ;;
         r|R)
             local confirm
-            read -rp "Are you sure you want to reset all uncommitted changes in Main Tree? (y/N): " confirm || return 1
+            read -rp "${CLR_BOLD_RED}Are you sure you want to reset all uncommitted changes in Main Tree? (y/N): ${CLR_RESET}" confirm || return 1
             if [[ "$confirm" =~ ^[Yy]$ ]]; then
                 git -C "$BASE_DIR" reset --hard HEAD
                 git -C "$BASE_DIR" clean -fd -e "$TOOL_FOLDER_NAME"
-                echo "Main Tree is clean again! (Original code in Swarm worktrees remains 100% safe!)"
+                echo "${CLR_BOLD_GREEN}Main Tree is clean again! (Original code in Swarm worktrees remains 100% safe!)${CLR_RESET}"
                 pause_prompt || return 1
             fi
             ;;
@@ -427,16 +487,16 @@ run_test_tab() {
                     apply_task "${TASKS[$idx]}"
                     pause_prompt || return 1
                 else
-                    echo "Invalid number!"
+                    echo "${CLR_BOLD_RED}Invalid number!${CLR_RESET}"
                     sleep 1
                 fi
             else
-                echo "Unrecognized option!"
+                echo "${CLR_BOLD_RED}Unrecognized option!${CLR_RESET}"
                 sleep 1
             fi
             ;;
         *)
-            echo "Unrecognized option!"
+            echo "${CLR_BOLD_RED}Unrecognized option!${CLR_RESET}"
             sleep 1
             ;;
     esac
@@ -445,11 +505,12 @@ run_test_tab() {
 
 run_clean_tab() {
     echo ""
-    echo "=== SWARM CLEANUP ==="
-    echo "----------------------------------------------------------"
+    echo "${CLR_BOLD_RED}=== SWARM CLEANUP (DESTRUCTIVE MODE) ===${CLR_RESET}"
+    echo "  ${CLR_BOLD_RED}WARNING: Actions below will permanently delete worktrees & branches!${CLR_RESET}"
+    echo "${CLR_RED}----------------------------------------------------------${CLR_RESET}"
 
     if [ ${#TASKS[@]} -eq 0 ]; then
-        echo "  No swarm tasks found for $REPO_NAME."
+        echo "  ${CLR_DIM}No swarm tasks found for $REPO_NAME.${CLR_RESET}"
     else
         local max_len
         max_len="$(get_max_task_len)"
@@ -458,31 +519,37 @@ run_clean_tab() {
             local wt_dir="$SWARM_ROOT/$t"
             local branch_name="swarm/$t"
 
+            local wt_color="$CLR_DIM"
             local wt_status="Missing"
             if is_worktree "$wt_dir"; then
+                wt_color="$CLR_BOLD_YELLOW"
                 wt_status="Exists"
             elif [ -d "$wt_dir" ]; then
+                wt_color="$CLR_BOLD_RED"
                 wt_status="Invalid"
             fi
 
+            local br_color="$CLR_DIM"
             local br_status="Missing"
             if git -C "$BASE_DIR" show-ref --verify --quiet "refs/heads/$branch_name"; then
+                br_color="$CLR_BOLD_YELLOW"
                 br_status="Exists"
             fi
 
-            printf "  [%d] %-${max_len}s (Worktree: %-9s | Branch: %s)\n" "$((i+1))" "$t" "$wt_status" "$br_status"
+            printf "  ${CLR_BOLD_RED}[%d] Delete %-${max_len}s${CLR_RESET} (Worktree: %b%-9s%b | Branch: %b%s%b)\n" \
+                "$((i+1))" "$t" "$wt_color" "$wt_status" "$CLR_RESET" "$br_color" "$br_status" "$CLR_RESET"
         done
     fi
 
-    echo "----------------------------------------------------------"
-    echo "  [all] Clean ALL tasks at once"
-    echo "  [u]   Update AGYCommando"
-    echo "  [a/d] Prev / Next menu"
-    echo "  [q]   Quit"
-    echo "=========================================================="
+    echo "${CLR_RED}----------------------------------------------------------${CLR_RESET}"
+    echo "  ${CLR_BOLD_RED}[all] Clean ALL tasks at once (PERMANENT DELETE)${CLR_RESET}"
+    echo "  ${CLR_BOLD_YELLOW}[u]${CLR_RESET}   Update AGYCommando"
+    echo "  ${CLR_BOLD_YELLOW}[a/d]${CLR_RESET} Prev / Next menu"
+    echo "  ${CLR_BOLD_YELLOW}[q]${CLR_RESET}   Quit"
+    echo "${CLR_RED}==========================================================${CLR_RESET}"
 
     local choice
-    read -rp "Cleanup action: " choice || return 1
+    read -rp "${CLR_BOLD_RED}Cleanup action (DELETE): ${CLR_RESET}" choice || return 1
 
     case "$choice" in
         "")
@@ -501,14 +568,17 @@ run_clean_tab() {
             ;;
         all|ALL)
             if [ ${#TASKS[@]} -eq 0 ]; then
-                echo "No tasks to clean."
+                echo "${CLR_YELLOW}No tasks to clean.${CLR_RESET}"
                 sleep 1
             else
                 local confirm_all
-                read -rp "Are you sure you want to clean ALL tasks? (y/N): " confirm_all || return 1
+                read -rp "${CLR_BG_RED} DANGER ${CLR_RESET} ${CLR_BOLD_RED}Are you sure you want to clean ALL tasks? (y/N): ${CLR_RESET}" confirm_all || return 1
                 if [[ "$confirm_all" =~ ^[Yy]$ ]]; then
                     clean_all true
                     pause_prompt || return 1
+                else
+                    echo "${CLR_YELLOW}Cleanup cancelled.${CLR_RESET}"
+                    sleep 1
                 fi
             fi
             ;;
@@ -516,19 +586,27 @@ run_clean_tab() {
             if [[ "$choice" =~ ^[0-9]+$ ]]; then
                 local idx=$((choice - 1))
                 if [ "$idx" -ge 0 ] && [ "$idx" -lt "${#TASKS[@]}" ]; then
-                    clean_task "${TASKS[$idx]}" true
-                    pause_prompt || return 1
+                    local target_task="${TASKS[$idx]}"
+                    local confirm_single
+                    read -rp "${CLR_BOLD_RED}Are you sure you want to permanently delete task '${target_task}'? (y/N): ${CLR_RESET}" confirm_single || return 1
+                    if [[ "$confirm_single" =~ ^[Yy]$ ]]; then
+                        clean_task "$target_task" true
+                        pause_prompt || return 1
+                    else
+                        echo "${CLR_YELLOW}Deletion cancelled.${CLR_RESET}"
+                        sleep 1
+                    fi
                 else
-                    echo "Invalid number!"
+                    echo "${CLR_BOLD_RED}Invalid number!${CLR_RESET}"
                     sleep 1
                 fi
             else
-                echo "Unrecognized option!"
+                echo "${CLR_BOLD_RED}Unrecognized option!${CLR_RESET}"
                 sleep 1
             fi
             ;;
         *)
-            echo "Unrecognized option!"
+            echo "${CLR_BOLD_RED}Unrecognized option!${CLR_RESET}"
             sleep 1
             ;;
     esac
@@ -547,4 +625,4 @@ while true; do
     esac
 done
 
-echo "Exiting AGYCommando."
+echo "${CLR_CYAN}Exiting AGYCommando.${CLR_RESET}"
